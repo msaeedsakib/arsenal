@@ -38,13 +38,19 @@ In `docs/arsenal/<release>/`:
 4. The spec files on your plan's `Reads` line: every requirement your plan
    covers, the lines around each, and the tables it rests on.
 
-Check that every plan yours depends on is marked merged in the ledger
-index. If one is not, stop and tell the user.
+Check that every plan yours depends on is marked merged in the ledger. If
+one is not, stop and tell the user.
 
-**A release written under an earlier arsenal** holds `spec.md` and
-`ledger.md` as single files and its plans have no `Reads` line. Read the
-whole ledger and the requirements your plan covers in `spec.md`, and append
-your entry to `ledger.md` in the shape step 5 gives.
+**A release written before arsenal 0.4.0** holds `spec.md` and `ledger.md`
+as single files and its plans have no `Reads` line. For such a release:
+
+- Read the whole of `ledger.md` and the requirements your plan covers in
+  `spec.md`. A plan is merged when its entry there says
+  `- **Status:** merged`.
+- In step 5, append your entry to `ledger.md` instead of writing a file:
+  the heading is `## Plan NN: <name>`, its first line is
+  `- **Status:** merged`, and the rest is as step 5 gives. There is no
+  index to add to.
 
 ### 2. Branch
 
@@ -198,7 +204,7 @@ switch the checkout to the branch you merged into, and pull.
 
 ### 9. Finish the release if this was its last plan
 
-If every plan in the plans index is now marked merged in the ledger index,
+If every plan in the plans index is now marked merged in the ledger,
 continue with arsenal:finish in this session. Do not do this for a release
 written under arsenal 0.1.0; the user calls arsenal:finish for those.
 

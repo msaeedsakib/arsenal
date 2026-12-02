@@ -16,7 +16,9 @@ last plan of a release merges. The user can also call it at any time.
 
 Read `docs/arsenal/<release>/plans/index.md` and `ledger/index.md`. A
 release written before arsenal 0.4.0 has the single file `ledger.md`
-instead; read that.
+instead: read that, where a plan is merged when its entry says
+`- **Status:** merged`, and use it wherever the steps below name the
+`ledger/` folder or its index.
 
 - **Every plan is marked merged in the ledger, and `release/<release>`
   exists:** a complete release. Do all the steps.

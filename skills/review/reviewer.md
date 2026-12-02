@@ -17,8 +17,13 @@ Compare the spec against the brainstorm transcript. Go through the
 transcript's decisions one by one and find where the spec states each. Then
 read the spec for statements the transcript does not support.
 
-This review is a comparison only. Do not look for what the spec leaves
-unsaid; another reviewer does that.
+While you go through the decisions, also report a call marked as the
+agent's own (`A-`) that settles product behaviour and carries neither
+`[product]` nor `[confirmed]`: something a user would see, or that changes
+how the business runs, which the user never saw.
+
+Apart from that, this review is a comparison. Do not look for what the spec
+leaves unsaid; another reviewer does that.
 
 ### Spec completeness review
 
@@ -36,11 +41,6 @@ Try to break the spec. Your dispatch names your line of attack:
   something was sent, a cancel after something was billed, a removal of
   something another record points at. Report each pair the spec does not
   answer.
-
-Also report a call in the transcript marked as the agent's own (`A-`) that
-settles product behaviour and carries neither `[product]` nor
-`[confirmed]`: something a user would see, or that changes how the business
-runs, which the user never saw.
 
 ### Plan review
 
@@ -78,7 +78,9 @@ Report a finding only when it is one of these:
 1. **A real bug.** The work does the wrong thing in a situation that will
    actually occur in normal use.
 2. **A contradiction or omission.** The work contradicts a decision or
-   requirement, leaves one out, or changes one of its exact values.
+   requirement, leaves one out, or changes one of its exact values. In a
+   spec fidelity review, also an untagged call of the agent's own that
+   settles product behaviour, as described above.
 3. **A security flaw** that a real attacker or a real user mistake could
    trigger.
 4. **For plans only: a realistic implementation failure.** Something an
@@ -100,8 +102,7 @@ Report a finding only when it is one of these:
      Deleting or skipping is never covered by that last reason.
 6. **For a spec completeness review only: a silence.** A situation that
    will occur in normal use of this software, for which the spec does not
-   say what happens, or says two things. Also a product call the user
-   never saw, as described above.
+   say what happens, or says two things.
 
 Do not report anything else. In particular, do not report:
 

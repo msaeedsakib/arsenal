@@ -39,7 +39,12 @@ names. Then the remaining files.
 For a large release, write `index.md` and `data.md` yourself, give each
 remaining file a range of requirement IDs in `index.md`, and dispatch one
 fresh subagent per file. Each gets the paths of `sections.md`, the spec's
-`index.md` and `data.md`, and the topic files its section comes from.
+`index.md` and `data.md`, and the topic files its section comes from. Tell
+each one that it writes only its own spec file, and that where the
+transcript leaves something open it settles nothing and writes no
+requirement for it: it reports the open point back to you with what it
+would propose. You record those calls yourself, as below, so that the
+`A-` numbers stay in one hand.
 
 - Every requirement has an ID and cites the decisions it comes from.
 - Every live decision in the transcript, `D-` and `A-`, is cited by at
@@ -112,10 +117,16 @@ Before the user approves anything, they settle:
 2. every product question the second review confirmed, one at a time, as
    arsenal:brainstorm asks its questions
 
-Record each answer in `transcript/spec-calls.md`: a call they let stand
-becomes `[confirmed]`, anything they changed or answered is a new `D-` in
-their words. Then bring the spec in line and run the coverage script. It
-must pass with nothing unconfirmed.
+Record each answer in `transcript/spec-calls.md`:
+
+- A call they let stand: change its tag from `[product]` to `[confirmed]`.
+- A call they changed: write their answer as a new `D-` in their words,
+  append `— superseded by D-xx` to the old call's line, and cite the `D-`
+  in the spec where the old call was cited.
+- An answer to a question from the second review: a new `D-`.
+
+Then bring the spec in line and run the coverage script. It must pass with
+nothing unconfirmed.
 
 ### 7. Hand to the user
 
@@ -162,7 +173,10 @@ missing:
 
 A release folder that holds `spec.md` and `transcript.md` as single files
 was written before arsenal 0.4.0. Amend it in its own shape; do not convert
-it.
+it. New requirements go into `spec.md`. New calls and decisions go at the
+end of `transcript.md`, under a heading "Calls made after approval", where
+this skill says `transcript/spec-calls.md`. Do not create a `transcript/`
+or `spec/` folder beside the single files.
 
 ## Common slips
 

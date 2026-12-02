@@ -33,7 +33,8 @@ Its prompt contains only:
    - code review: the plan, the spec files the plan lists under `Reads`,
      the ledger index and the entries the plan depends on, and the diff as
      a file outside the repository (`git diff <base>...HEAD > <file>`),
-     plus the repository path. For an arsenal:quick change, the plan is the
+     plus the repository path. For a release written before arsenal 0.4.0,
+     whose plans have no `Reads` line, give it `spec.md` and `ledger.md`. For an arsenal:quick change, the plan is the
      file holding the accepted Now / After / Unchanged plan, and there is
      no spec or ledger. For the final pull request of a release, the plan
      is every plan file of the release.
@@ -65,6 +66,8 @@ a finding shows the spec does not say what a user would see or how the
 business runs in some situation, the answer is the user's: ask them, record
 it in the transcript as their decision, and then fix the spec. Where the
 silence is about how something is built, decide it and record your call.
+The same goes for an untagged call of yours that a reviewer shows to be
+product behaviour: tag it `[product]` and put it to the user.
 
 If a finding shows the spec and the transcript disagree, or the plan and
 the spec disagree, the earlier document wins: transcript over spec, spec

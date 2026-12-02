@@ -38,19 +38,22 @@ fi
 plans="$dir/plans"
 fail=0
 
-# The markdown files of one document: the folder's, or the single file of a
-# release written before the folders existed.
+# The markdown files of one document: the single file of a release written
+# before the folders existed, the folder's files, or both where both exist.
 files_of() {
-  if [ -d "$dir/$1" ]; then
-    find "$dir/$1" -type f -name '*.md' | sort
-  elif [ -f "$dir/$1.md" ]; then
-    echo "$dir/$1.md"
-  fi
+  [ -f "$dir/$1.md" ] && echo "$dir/$1.md"
+  [ -d "$dir/$1" ] && find "$dir/$1" -type f -name '*.md' | sort
+  return 0
 }
 
-mapfile -t transcript < <(files_of transcript)
-mapfile -t spec < <(files_of spec)
-mapfile -t ledger < <(files_of ledger)
+# Arrays are filled and expanded the long way so the script also runs on
+# bash 3.2, which has no mapfile and treats an empty array as unset.
+transcript=()
+while IFS= read -r f; do transcript+=("$f"); done < <(files_of transcript)
+spec=()
+while IFS= read -r f; do spec+=("$f"); done < <(files_of spec)
+ledger=()
+while IFS= read -r f; do ledger+=("$f"); done < <(files_of ledger)
 
 # IDs defined at the start of a bullet.
 # $1 = ID pattern
@@ -176,7 +179,7 @@ if [ -d "$dir/spec" ]; then
     fence { next }
     /^[[:space:]]*\|/ {
       line = $0
-      gsub(/\\\|/, "", line)
+      gsub(/\\\|/, "x", line)
       sub(/^[ \t]*\|/, "", line)
       sub(/\|[ \t]*$/, "", line)
       if (line ~ /^[ \t:|-]+$/) next
@@ -259,7 +262,7 @@ fi
 # A file this large costs a session more than it should to open.
 if [ -d "$dir/spec" ] || [ -d "$dir/transcript" ]; then
   large=""
-  for f in "${transcript[@]}" "${spec[@]}"; do
+  for f in ${transcript[@]+"${transcript[@]}"} ${spec[@]+"${spec[@]}"}; do
     if [ "$(wc -c < "$f")" -gt 40000 ]; then large="$large${f#"$dir"/}"$'\n'; fi
   done
   if [ -n "$large" ]; then

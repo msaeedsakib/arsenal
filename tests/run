@@ -210,7 +210,8 @@ folders() {
     '| Role | Who they are |' '|------|--------------|' '| owner | the user |' > "$1/spec/users.md"
   printf '%s\n' '- **R-002** A thing holds these fields. (A-01)' '' \
     '| Field | Meaning | Required |' '|-------|---------|----------|' \
-    '| name | what it is called | yes |' '' \
+    '| name | what it is called | yes |' \
+    '| separator | \| | yes |' '' \
     'An example table inside a fence is not read:' '' '```' \
     '| Field | Meaning |' '|-------|---------|' '| x | |' '```' > "$1/spec/data.md"
   printf -- '- **R-010** When a thing is saved, the system shall keep it. (A-02)\n' > "$1/spec/functions/x.md"
@@ -271,6 +272,14 @@ coverage_case "a plan with no Reads line fails" 1 "  01-x.md: no Reads line" "$t
 folders "$tmp/reads2"
 sed 's#spec/data.md#spec/gone.md#' "$tmp/whole/plans/01-x.md" > "$tmp/reads2/plans/01-x.md"
 coverage_case "a Reads line naming a missing file fails" 1 "  01-x.md: spec/gone.md does not exist" "$tmp/reads2"
+
+# A release kept as single files that gained a transcript folder still has
+# its decisions read from transcript.md.
+release "$tmp/both"
+mkdir -p "$tmp/both/transcript"
+printf -- '- **A-01** a call made after approval — why\n' > "$tmp/both/transcript/spec-calls.md"
+printf -- '- **R-003** a third (A-01)\n' >> "$tmp/both/spec.md"
+coverage_case "single files and a folder are read together" 0 "Coverage OK: 2 decisions, 3 requirements." "$tmp/both"
 
 if [ "$failed" -eq 0 ]; then
   echo "All $ran cases passed."

@@ -85,21 +85,29 @@ Write what you looked for and what you found into `research.md`.
 ### 4. Write the inventory and the agenda
 
 List everything this release has to describe, one line each, with where it
-came from (the brief, the evidence, the code):
+came from: the brief, the evidence, the code, or your own proposal.
 
-- **roles:** who uses the software
+- **roles:** who uses the software. People who only receive its messages
+  are not roles; they appear as recipients.
 - **records:** each kind of thing it stores
 - **events:** what arrives from outside or happens on a timer
 - **screens**
 - **messages and documents** it sends or prints
 - **outside systems** it talks to
 
-Split the inventory into topics, so that every item belongs to exactly one
-topic, and add the topics that are not items: scope, stack, quality. Order
-the topics so that earlier decisions feed later ones.
+List an item you found in the code or an old system even when you doubt it
+belongs in this release. Scope decides that, not you.
 
-Show the user the inventory and the numbered agenda and let them add, drop
-or reorder. Then create `index.md`.
+Split the inventory into topics, so that every item belongs to exactly one
+topic, and add the topics that are not items: scope, stack, quality. Scope
+comes first: an item it drops is marked out in the inventory and leaves its
+topic. Order the other topics so that earlier decisions feed later ones.
+Keep topics small: one whose draft would run past about forty lines is two
+topics.
+
+Write `index.md` with the brief, the inventory and the agenda. Then show
+the user the inventory and the numbered agenda, let them add, drop or
+reorder, and bring `index.md` in line with what they say.
 
 ### 5. Work through each topic
 
@@ -109,8 +117,8 @@ For every topic, in order:
 have in the software:
 
 - a record: its fields in a table (field, what it means, who fills it,
-  whether it can be empty, allowed values), with one row of the user's own
-  data as the example
+  whether it can be empty, allowed values, example), the example taken
+  from the user's own data, or "not given" where the evidence has none
 - a record with statuses: a table of each status against each action, with
   what happens in every cell, including "not allowed"
 - who may do what: each role against create, read, change and remove
@@ -119,8 +127,21 @@ have in the software:
   empty
 - a message: its full text
 
-Number every line of the draft. Mark each line **from you**, quoting the
-evidence or the answer it comes from, or **assumed**.
+Number every line of the draft, in one count from the top of the topic to
+its end; a table gets a number column, one number per row.
+
+Mark each line **from you**, quoting the brief, the evidence or the answer
+it comes from, or **assumed**.
+
+- A line is from the user only when all of it is. A field that is on their
+  sheet, with a meaning, a "who fills it" or an "empty or not" that you
+  guessed, is an assumed line: quote what is theirs and say which parts
+  are your guess.
+- What you took from old code or an old system is assumed, and says where
+  you took it from.
+- A worked example that uses their numbers and your rule is assumed.
+
+Write the draft into the topic file before you show it.
 
 **b. Show it.** Give the user the draft with two or three lines on what the
 topic is. Ask them to name the numbers that are wrong, missing or unclear.
@@ -160,7 +181,10 @@ After the last topic:
 2. Check that every inventory item sits in a closed topic.
 3. Run `../spec/scripts/coverage <release-dir>` relative to this skill's
    directory, by its absolute path. Every product call it lists as
-   unconfirmed goes to the user now.
+   unconfirmed goes to the user now. One they let stand: change its tag
+   from `[product]` to `[confirmed]`. One they change: record their answer
+   as a new `D-` and append `— superseded by D-xx` to the old call's line.
+   Run the script until it lists none.
 
 ### 7. Hand over
 
@@ -263,6 +287,7 @@ question has them, recommended option first, and wait for the reply.
 | Explaining a design in prose and asking "does that sound right?" | Show the table, the worked example, the message text. They correct what they can see. |
 | Offering options for how their business works | Ask how it is done today. Options are for choices about the software. |
 | Presenting a field found in old code as "what the team uses" | It is an assumed line in the draft until the user says so. |
+| Marking a row "from you" because the column is on their sheet | Its meaning and its rules are your guess. The line is assumed, and says which parts. |
 | Settling a product call yourself because the answer seems obvious | Draft it as assumed and show it. Only the user confirms it. |
 | Several questions in one call | One per call. The next question depends on this answer. |
 | Updating the transcript at the end of a topic | Append after every answer. A compacted session loses what was not written. |

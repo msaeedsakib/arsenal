@@ -45,6 +45,13 @@ release written under arsenal 0.1.0, which has no `**Tests:**` block in any
 plan file and no release branch, read "the default branch" wherever this
 skill says "the release branch", and skip step 6.
 
+A release written before arsenal 0.4.0 keeps its ledger as the single file
+`ledger.md`. For such a release, read `ledger.md` wherever this skill says
+the ledger index, where a plan is merged when its entry says
+`- **Status:** merged`. In step 3, tell the subagents not to edit
+`ledger.md` and to put their ledger entry in the pull request description.
+In step 4, append each entry to `ledger.md` yourself.
+
 ## Steps
 
 ### 1. Cut the integration branch
@@ -99,10 +106,6 @@ As each subagent reports back:
    the plans meet, following arsenal:debugging, and record the fix under
    Deviations in the entry of the plan it concerns.
 
-For a release written under an earlier arsenal, whose ledger is the single
-file `ledger.md`, the subagents put their entry in the pull request
-description and you append it to `ledger.md` here.
-
 ### 5. Deliver the phase
 
 When every plan is merged into the integration branch and the checks pass:
@@ -122,7 +125,7 @@ When every plan is merged into the integration branch and the checks pass:
 
 ### 6. Finish the release if this was its last phase
 
-If every plan in the plans index is now marked merged in the ledger index,
+If every plan in the plans index is now marked merged in the ledger,
 continue with arsenal:finish in this session.
 
 ## Common slips
