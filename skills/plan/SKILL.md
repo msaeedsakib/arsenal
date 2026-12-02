@@ -7,11 +7,13 @@ description: Use when a spec has been approved and must be split into implementa
 
 Split the approved spec into small plans. Each plan is one pull request
 that a fresh agent session can finish, with no memory of the brainstorm.
-That session knows only what the plan, the spec and the ledger tell it, so
-every detail it must honor has to be written where it will read it.
+That session reads only its plan, the spec files the plan names and the
+ledger, so every detail it must honor has to be written where it will read
+it.
 
 Plans say what to build, where, and how it should be done. They carry no
-code.
+code, and they decide no product behaviour: what the spec does not say goes
+back to the user, not into a plan.
 
 ## What this produces
 
@@ -19,7 +21,10 @@ In `docs/arsenal/<release>/`:
 
 - `plans/index.md`: the plans, their phases and their order
 - `plans/NN-<name>.md`: one file per plan
-- `ledger.md`: created empty, filled in during implementation
+- `ledger/index.md`: created empty, filled in during implementation
+
+Start this skill in a fresh session, not in the one that wrote the spec.
+Read `spec/index.md`, then every file its Sections table names.
 
 ## Steps
 
@@ -74,19 +79,41 @@ Where a plan uses or provides something another plan touches (a function,
 a type, a route, a table), write its exact name and shape under "Shared
 names" in both plans, identically.
 
-### 4. Run the coverage script
+Give every plan a `**Reads:**` line: the spec files that hold the
+requirements it covers and the tables those requirements rest on, as paths
+from the release folder. The implementer opens those files and no other
+part of the spec, so a file left off the line is a file it never sees.
+
+### 4. When the spec does not say
+
+Splitting the spec is where its gaps show: a task needs to know what
+happens in some case and no requirement says.
+
+- **How it is built** (a name, a library, a default the user never sees):
+  decide it, record it in `transcript/spec-calls.md` as an `A-` call with
+  your reason, and amend the spec as arsenal:spec describes.
+- **Product behaviour** (anything a user would see, or that changes how
+  the business runs): ask the user, one question at a time, record the
+  answer in `transcript/spec-calls.md` as a `D-`, and amend the spec.
+
+Never write your own reading of a gap into a plan or the index. A list of
+"points the spec leaves open" in the index is a list of questions that
+were never asked.
+
+### 5. Run the coverage script
 
 Run `../spec/scripts/coverage <release-dir>` relative to this skill's
 directory, by its absolute path. Every live requirement must be cited by at
-least one plan, every cited requirement must exist, and every task must
-have a `**Tests:**` block. Fix what it reports.
+least one plan, every cited requirement must exist, every task must have a
+`**Tests:**` block, and every plan must have a `**Reads:**` line whose spec
+files exist. Fix what it reports.
 
-### 5. Create the ledger
+### 6. Create the ledger
 
-Create `ledger.md` with only its title line:
-`# <Project> <release> — Ledger`.
+Create `ledger/index.md` in the shape arsenal:implement gives, with its
+title, an empty Status table and an empty "For every later plan" list.
 
-### 6. Review
+### 7. Review
 
 Continue with arsenal:plan-review. The user gets the plans after that
 review, not before.
@@ -118,7 +145,7 @@ the behavior and citing its requirement. It contains no test code.
 ```markdown
 # <Project> <release> — Plans
 
-**Spec:** ../spec.md
+**Spec:** ../spec/index.md
 **Mode:** inline | parallel
 
 | Plan | Name | Phase | Depends on | Covers | Tests |
@@ -144,6 +171,7 @@ been implemented.
 **Phase:** <n>
 **Depends on:** Plan 02, Plan 05 | none
 **Covers:** R-012, R-013, R-020
+**Reads:** spec/data.md, spec/lifecycles.md, spec/functions/trials.md
 **Goal:** <one sentence: what works when this is merged>
 
 ## Shared names
@@ -190,5 +218,7 @@ screen, what to do in the running app and what should be seen>
 | A twenty-requirement plan because the area is "one module" | Split it. The size limit is about details carried, not module boundaries. |
 | Code blocks with function bodies | Plans carry names, shapes and values. The implementer writes the code. |
 | Adding tasks the spec does not ask for | Every task cites a requirement. No citation, no task. |
+| "The spec does not say, so the smallest reading is…" | Product behaviour goes to the user and into the spec. Only how it is built is yours. |
+| A `Reads` line that names only the functions file | Add the data, lifecycle and interface files the requirements rest on. |
 | A test named for every requirement | Only where a wrong edit would silently give a wrong answer. The rest are shown by running. |
 | Leaving the `**Tests:**` block out of a task that needs none | Write `none` with the reason. |
