@@ -9,7 +9,9 @@ Build one plan as one reviewed, merged pull request, and record in the
 ledger what was actually built.
 
 You have no memory of the brainstorm. What you need is in the plan, the
-spec sections it cites, and the ledger. Read them; do not guess.
+spec files it names, and the ledger. Read them; do not guess. Read no more
+of the release folder than the steps below name: the rest is other plans'
+business, and it crowds out your own.
 
 ## A phase
 
@@ -26,15 +28,29 @@ spec sections it cites, and the ledger. Read them; do not guess.
 
 In `docs/arsenal/<release>/`:
 
-1. `ledger.md`, all of it. It says what earlier plans built and where they
-   departed from what was written. Where the ledger and a plan disagree
-   about something already built, the ledger is right.
+1. `ledger/index.md`, all of it: which plans have merged, and what every
+   later plan must know.
 2. `plans/index.md`, then your plan file.
-3. In `spec.md`, every requirement your plan covers, with the section
-   around each.
+3. The ledger entry of each plan yours depends on, `ledger/NN-<name>.md`.
+   It says what that plan built and where it departed from what was
+   written. Where a ledger entry and a plan disagree about something
+   already built, the ledger is right.
+4. The spec files on your plan's `Reads` line: every requirement your plan
+   covers, the lines around each, and the tables it rests on.
 
-Check that every plan yours depends on has a merged entry in the ledger. If
-one does not, stop and tell the user.
+Check that every plan yours depends on is marked merged in the ledger. If
+one is not, stop and tell the user.
+
+**A release written before arsenal 0.4.0** holds `spec.md` and `ledger.md`
+as single files and its plans have no `Reads` line. For such a release:
+
+- Read the whole of `ledger.md` and the requirements your plan covers in
+  `spec.md`. A plan is merged when its entry there says
+  `- **Status:** merged`.
+- In step 5, append your entry to `ledger.md` instead of writing a file:
+  the heading is `## Plan NN: <name>`, its first line is
+  `- **Status:** merged`, and the rest is as step 5 gives. There is no
+  index to add to.
 
 ### 2. Branch
 
@@ -68,6 +84,14 @@ deviation in the ledger entry. Stop and ask the user only when the change
 would alter something they decided, when it is destructive or touches
 anything outside this repository, or when every way forward is a guess.
 
+**When the spec does not say what should happen** in a case you have to
+build, and it is product behaviour (something a user would see, or that
+changes how the business runs): take the smallest reading, carry on, and
+record it under **Decided for the user** in the ledger entry, not under
+Deviations. Write the case and what you built for it in one line each. The
+user answers that list before the release ships, so a call hidden among
+the deviations is a call they never see.
+
 **When a requirement itself is wrong,** amend the spec as arsenal:spec
 describes.
 
@@ -99,19 +123,20 @@ shows it.
 
 ### 5. Write the ledger entry
 
-Append your entry to `ledger.md` and commit it on the plan's branch, so it
-merges with the code.
+Write your entry as its own file, `ledger/NN-<name>.md`, named like your
+plan file, and commit it on the plan's branch, so it merges with the code.
 
 ```markdown
-## Plan NN: <name>
-- **Status:** merged
+# Plan NN: <name>
+
 - **Requirements:**
   - R-012 — <evidence>
   - R-013 — <evidence>
 - **Tests:** planned: <names>; unplanned: <name> — <reason>; changed:
   <name> — <reason>; deleted: <name> — <reason>
 - **Deviations:** none
-- **For later plans:** none
+- **Decided for the user:** none
+- **For plans that depend on this one:** none
 ```
 
 - **Tests:** every test this plan touched. Tests added as the plan named
@@ -119,10 +144,34 @@ merges with the code.
   carry the reason. Leave out the parts that are empty, or write `none`.
 - **Deviations:** anything built differently from the plan or the spec,
   with the reason, and any spec amendment made. An unplanned test is a
-  deviation: give the situation and what would go wrong.
-- **For later plans:** anything a later session must know that its plan
-  will not tell it: a name that changed, a shape that differs, something
-  left for a later plan.
+  deviation: give the situation and what would go wrong. A migration the
+  plan asked for, a review with no findings and a note on how you checked
+  something are not deviations; leave them out.
+- **Decided for the user:** each case where the spec was silent on product
+  behaviour and you chose: the case, and what was built for it.
+- **For plans that depend on this one:** what a plan that names this one
+  under `Depends on` must know and its plan will not tell it: a name that
+  changed, a shape that differs, something left for it.
+
+Then add your plan to `ledger/index.md`, in the same commit:
+
+```markdown
+# <Project> <release> — Ledger
+
+## Status
+| Plan | Name | Status | Entry |
+|------|------|--------|-------|
+| 01 | <name> | merged | 01-<name>.md |
+
+## For every later plan
+- Plan 01: <a fact every later plan must know, whether or not it depends
+  on this one>
+```
+
+A line under "For every later plan" is read by every session after you.
+Add one only for something that would trip a plan with no dependency on
+yours: a convention, a tool that behaves unlike its documentation, a shared
+name that changed. Most plans add none.
 
 ### 6. Open the pull request
 
@@ -130,7 +179,8 @@ Rebase on the latest base branch, run the checks again if anything changed,
 push, and open a real pull request, not a draft. Follow the repository's
 title conventions. The description says what the plan was for and how it
 was built, lists each requirement covered with its evidence, repeats the
-ledger entry's `Tests` line, and lists the deviations.
+ledger entry's `Tests` line, and lists the deviations and what was decided
+for the user.
 
 For a plan that changes a screen, the description shows the before and
 after screenshots, linked from the evidence branch. If your harness cannot
@@ -154,18 +204,20 @@ switch the checkout to the branch you merged into, and pull.
 
 ### 9. Finish the release if this was its last plan
 
-If every plan in the index now has a ledger entry whose status is merged,
+If every plan in the plans index is now marked merged in the ledger,
 continue with arsenal:finish in this session. Do not do this for a release
 written under arsenal 0.1.0; the user calls arsenal:finish for those.
 
-Otherwise report in a few lines: the pull request, any deviations, and
-anything the user must do.
+Otherwise report in a few lines: the pull request, any deviations, what was
+decided for the user, and anything the user must do.
 
 ## Common slips
 
 | Slip | Instead |
 |------|---------|
 | Starting from the plan without reading the ledger | Earlier plans changed things. The ledger is where that is written. |
+| Reading the whole spec and every ledger entry "to be safe" | Read what the steps name. The plan's `Reads` line and `Depends on` are the list. |
+| Filing a product call under Deviations | It goes under "Decided for the user", where the user will be asked about it. |
 | "I know roughly what R-020 says" | Open the spec and read it. |
 | Writing the ledger entry from memory of what you built | Each line of evidence comes from output you saw in this session. |
 | Adding a helpful extra that no task asked for | Out of scope. It is not reviewed against anything and no requirement covers it. |

@@ -29,33 +29,69 @@ The ledger proves it        R-012 — test "trial ends on day 14" passes
 A small script checks that nothing fell out of that chain, so it doesn't
 depend on anyone noticing.
 
+That chain only proves the build matches what was said. It says nothing
+about what was never said, and that is where most rework comes from: the
+agent asks a few questions, quietly decides the rest, and you find out
+when you use the software. So arsenal has a second rule, and it holds at
+every stage:
+
+**What a user would see, or how your business runs, is yours to decide.**
+The agent may propose it. It may not settle it. A product call you have
+not seen is tagged, the script counts the tags, and nothing moves on while
+one is left.
+
 ## How a build goes
 
-1. **Brainstorm.** You give a brief. The agent researches, proposes an
-   agenda of topics, then takes them one at a time: it explains a topic,
-   waits until you've read it, and asks one question at a time. Every
-   answer is saved to a transcript.
-2. **Spec.** The agent writes the spec from the transcript. Fresh reviewer
-   agents compare the two, twice, before you read and approve it.
-3. **Plan.** The spec is split into small plans, one pull request each.
-   Plans carry exact values, shared names and the tests each task gets, but
-   no code.
-4. **Plan review.** Reviewers check the plans against the spec, looking
-   only for things that would really go wrong during implementation. Then
-   a release branch is cut for the work.
+1. **Brainstorm.** You give a brief. The agent asks for what you really
+   use today (the sheet, the messages, the price list) and for a few real
+   cases told start to finish. From those it lists everything the release
+   has to describe, then takes it one topic at a time. For each topic it
+   shows you something concrete to correct: the fields of a record with a
+   row of your own data, what is allowed in each status, a worked example
+   of a price, the text of a message. You name what is wrong. Every answer
+   is saved to a transcript.
+2. **Spec.** In a fresh session the agent writes the spec as a software
+   requirements specification: who uses it, a data dictionary, the
+   lifecycle of each record, the events it answers, what it does, its
+   screens and messages, and its quality limits. Every table cell has to
+   say something. Fresh reviewers then check it twice: once against the
+   transcript, and once by trying to break it with your real cases. What
+   they find that is yours to decide comes to you as questions.
+3. **Plan.** In a fresh session the spec is split into small plans, one
+   pull request each. Plans carry exact values, shared names, the tests
+   each task gets and the spec files to read, but no code.
+4. **Plan review.** Reviewers check the plans against the spec, and read
+   each one as the implementer who has nothing else, looking for the place
+   where they would have to guess. Then a release branch is cut for the
+   work.
 5. **Implement.** In a fresh session, say `Implement Plan 03`. The agent
-   reads the ledger, the plan and the spec, builds on its own branch,
-   verifies each requirement, opens a pull request into the release
-   branch, has it reviewed by a fresh agent, fixes what's confirmed, merges
-   and deletes its branch.
-6. **Finish.** When the last plan has merged, one reviewed pull request
-   takes the release branch into `main`. The branches and worktrees the
-   release cut are removed, and the release is tagged and published with
-   release notes.
+   reads the ledger index, the plan and the spec files the plan names,
+   builds on its own branch, verifies each requirement, opens a pull
+   request into the release branch, has a fresh agent try to break it,
+   fixes what's confirmed, merges and deletes its branch. Where the spec
+   turned out silent on product behaviour, it builds the smallest reading
+   and writes it down under "Decided for the user".
+6. **Finish.** When the last plan has merged, you get that list, once, and
+   say which calls are wrong. Then one reviewed pull request takes the
+   release branch into `main`. The branches and worktrees the release cut
+   are removed, and the release is tagged and published with release
+   notes.
+
+The length of the list in step 6 is how many gaps the spec left. It is the
+number to watch from one release to the next.
 
 For a bug fix or a small change, there's a short path: `quick` agrees a
 short plan with you in the conversation and goes straight to a reviewed
 pull request into `main`.
+
+## Small files, fresh sessions
+
+An agent that has read two hundred pages before it starts does worse work
+than one that read ten, and it costs more. So a release is kept as folders
+of small files with an index, each stage starts in a fresh session and
+reads only the files it is told to, and the heavy reading in reviews is
+done by fresh subagents that hand back a short report. A plan lists the
+spec files its implementer opens; the rest of the release stays closed.
 
 ## Tests come from the plan
 
@@ -88,13 +124,13 @@ total for a release, and cut it, before anything is built.
 
 | Skill | What it does |
 |-------|--------------|
-| `arsenal:brainstorm` | Topic-by-topic discussion with a saved transcript and numbered decisions |
-| `arsenal:spec` | Writes the spec from the transcript and has it checked against it |
+| `arsenal:brainstorm` | Collects what you really use, drafts each topic for you to correct, and saves a transcript with numbered decisions |
+| `arsenal:spec` | Writes the spec as a requirements specification, has it checked against the transcript, then has reviewers try to break it |
 | `arsenal:plan` | Splits the spec into small plans, grouped into phases |
 | `arsenal:plan-review` | Checks the plans against the spec before any code is written |
 | `arsenal:implement` | Builds one plan as one reviewed, merged pull request |
 | `arsenal:orchestrate` | Runs a phase's plans in parallel with subagents in worktrees |
-| `arsenal:finish` | Takes a finished release into `main`, cleans up its branches, tags and publishes it |
+| `arsenal:finish` | Puts the build's own product calls to you, takes the release into `main`, cleans up its branches, tags and publishes it |
 | `arsenal:review` | The single review bar every review uses |
 | `arsenal:quick` | The short path for patches and bug fixes |
 | `arsenal:debugging` | Find the cause before changing anything |
@@ -119,9 +155,14 @@ reflex, not every possible way to write a file.
 
 ## The review bar
 
-Ask a reviewer to find problems and it always will. Fix everything it finds
-and you end up with more code, more tests and more scope than you asked
-for. So every arsenal review reports only:
+Every arsenal reviewer is sent to find where the work fails, not to confirm
+that it is fine. It walks your real cases through the spec, reads a plan as
+the implementer who has nothing else, and looks for the ordinary sequence
+of actions that breaks the code.
+
+But ask a reviewer to find problems and it always will. Fix everything it
+finds and you end up with more code, more tests and more scope than you
+asked for. So every arsenal review reports only:
 
 - real bugs
 - places the work contradicts or leaves out something that was decided
@@ -129,10 +170,12 @@ for. So every arsenal review reports only:
 - tests the plan and ledger don't account for, and existing tests that were
   weakened
 - for plans: things realistically likely to go wrong during implementation
+- for a spec: a situation in normal use that it does not answer
 
 Each finding has to name a concrete failure: this situation, this goes
 wrong. No style notes, no "consider adding", no hardening for cases that
-won't happen.
+won't happen. A reviewer that finds a silence in the spec reports the
+silence; the answer is yours.
 
 ## What ends up in your project
 
@@ -141,19 +184,39 @@ One folder per release, kept as a record once that release ships:
 ```
 docs/arsenal/
   0.1.0/
-    transcript.md   the brainstorm, with every decision numbered
-    spec.md         the requirements, each citing its decisions
-    plans/          index.md plus one file per plan
-    ledger.md       what each plan actually built, with evidence
+    transcript/
+      index.md        the brief, the inventory, the agenda
+      evidence.md     what you really use and do today
+      research.md     what the agent read and tried
+      NN-<topic>.md   one file per topic, with its numbered decisions
+    spec/
+      index.md        purpose, scope, glossary, the list of sections
+      users.md        roles, and who may do what to each record
+      data.md         the data dictionary
+      lifecycles.md   each status against each action
+      events.md       what arrives from outside or by the clock
+      functions/      what the software does, one file per area
+      interfaces.md   screens, message texts, outside systems
+      quality.md      quality limits and stack constraints
+    plans/            index.md plus one file per plan
+    ledger/           index.md plus one entry per plan: what it built,
+                      with evidence, and what it decided for you
   0.2.0/
-    ...             describes only what changes from 0.1.0
+    ...               describes only what changes from 0.1.0
 ```
+
+The spec's sections follow the software requirements specification of
+ISO/IEC/IEEE 29148, cut down to what a product built by a small team
+needs. Its behaviour requirements are written in EARS form ("When …, the
+system shall …"), so the trigger and the condition are always stated.
 
 There is no "current state of the app" document. The code is the truth
 about the code; these folders are the record of why.
 
-Arsenal's own release folders are in this repository under
-[docs/arsenal](docs/arsenal), if you want to see a real one.
+Releases written before arsenal 0.4.0 keep `transcript.md`, `spec.md` and
+`ledger.md` as single files. Arsenal still reads them, and does not
+convert them. Arsenal's own early release folders, in that older shape,
+are in this repository under [docs/arsenal](docs/arsenal).
 
 While a release is being built its work lives on `release/<release>`.
 Screenshots for pull requests that change a screen are kept on a separate

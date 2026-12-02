@@ -1,40 +1,78 @@
 #!/usr/bin/env bash
 # Usage: coverage <release-dir>
 #
-# Checks the ID chain inside one release folder (docs/arsenal/<release>/):
-#   transcript.md  defines  D-NN / A-NN   as  "- **D-01** ..."
-#   spec.md        defines  R-NNN         as  "- **R-001** ... (D-01, A-02)"
-#   plans/NN-*.md  cite     R-NNN, and give every task a "**Tests:**" block
-#   ledger.md      cites    R-NNN  once a requirement is evidenced
+# Checks one release folder (docs/arsenal/<release>/).
 #
-# Exits 1 when a live decision is missing from the spec, a live requirement
-# is missing from the plans, a cited ID is not defined, or a task has no
-# Tests block. Requirements not yet in the ledger are listed for
-# information only.
+# The ID chain:
+#   transcript/*.md  define  D-NN / A-NN  as  "- **D-01** ..."
+#   spec/**/*.md     define  R-NNN        as  "- **R-001** ... (D-01, A-02)"
+#   plans/NN-*.md    cite    R-NNN, give every task a "**Tests:**" block and
+#                    every plan a "**Reads:**" line naming its spec files
+#   ledger/*.md      cite    R-NNN  once a requirement is evidenced
+#
+# Completeness:
+#   no live A- call is still tagged [product], which means the user has not
+#     confirmed it
+#   spec/index.md has a row for each of the seven sections, naming files
+#     that exist or saying "none — <reason>"
+#   no table cell in the spec is empty
+#
+# A release written before arsenal 0.4.0 holds transcript.md, spec.md and
+# ledger.md as single files. Those are read in place of the folders, and the
+# section, table and Reads checks, which need the folders, are skipped.
+#
+# With a transcript and no spec yet, only the [product] check runs.
+#
+# Exits 1 when a check fails and 2 when the folder cannot be read.
+# Requirements not yet in the ledger and files that have grown large are
+# listed for information only.
 set -uo pipefail
 
 dir="${1:-}"
+dir="${dir%/}"
 if [ -z "$dir" ] || [ ! -d "$dir" ]; then
   echo "usage: coverage <release-dir>" >&2
   exit 2
 fi
 
-transcript="$dir/transcript.md"
-spec="$dir/spec.md"
 plans="$dir/plans"
-ledger="$dir/ledger.md"
 fail=0
 
-# IDs defined at the start of a bullet. $1 = file, $2 = ID pattern,
-# $3 = lowercase pattern that retires the bullet, or "" to keep all.
+# The markdown files of one document: the single file of a release written
+# before the folders existed, the folder's files, or both where both exist.
+files_of() {
+  [ -f "$dir/$1.md" ] && echo "$dir/$1.md"
+  [ -d "$dir/$1" ] && find "$dir/$1" -type f -name '*.md' | sort
+  return 0
+}
+
+# Arrays are filled and expanded the long way so the script also runs on
+# bash 3.2, which has no mapfile and treats an empty array as unset.
+transcript=()
+while IFS= read -r f; do transcript+=("$f"); done < <(files_of transcript)
+spec=()
+while IFS= read -r f; do spec+=("$f"); done < <(files_of spec)
+ledger=()
+while IFS= read -r f; do ledger+=("$f"); done < <(files_of ledger)
+
+# IDs defined at the start of a bullet.
+# $1 = ID pattern
+# $2 = lowercase pattern that retires the bullet, or "" to keep all
+# $3 = lowercase text the bullet must contain, or "" for any
+# $4.. = files
 # A bullet runs until a blank line, a heading or the next bullet, so a
 # marker on a wrapped line still counts.
 defined() {
-  awk -v id="$2" -v retired="$3" '
-    function flush() {
-      if (cur != "" && (retired == "" || tolower(block) !~ retired)) print cur
+  local id="$1" retired="$2" needs="$3"
+  shift 3
+  [ "$#" -gt 0 ] || return 0
+  awk -v id="$id" -v retired="$retired" -v needs="$needs" '
+    function flush(    low) {
+      low = tolower(block)
+      if (cur != "" && (retired == "" || low !~ retired) && (needs == "" || index(low, needs))) print cur
       cur = ""; block = ""
     }
+    FNR == 1 { flush() }
     {
       if (match($0, "^[[:space:]]*[-*] \\*\\*" id "\\*\\*")) {
         flush()
@@ -48,12 +86,13 @@ defined() {
       if (cur != "") block = block " " $0
     }
     END { flush() }
-  ' "$1" 2>/dev/null | sort -u
+  ' "$@" 2>/dev/null | sort -u
 }
 
 # IDs mentioned anywhere, ignoring references to other releases (0.1.0/R-014).
 cited() {
   local pattern="$1"; shift
+  [ "$#" -gt 0 ] || return 0
   cat "$@" 2>/dev/null \
     | sed -E 's#[0-9][0-9A-Za-z.]*/[DAR]-[0-9]+##g' \
     | grep -oE "\b$pattern\b" | sort -u
@@ -68,22 +107,96 @@ report() {
   fi
 }
 
-if [ ! -f "$transcript" ] || [ ! -f "$spec" ]; then
-  echo "need $transcript and $spec" >&2
+if [ "${#transcript[@]}" -eq 0 ]; then
+  echo "need a transcript in $dir (transcript/ or transcript.md)" >&2
   exit 2
 fi
 
-live_decisions="$(defined "$transcript" '[DA]-[0-9]+' 'superseded by [da]-[0-9]+')"
-all_decisions="$(defined "$transcript" '[DA]-[0-9]+' '')"
-spec_decisions="$(cited '[DA]-[0-9]+' "$spec")"
+live_decisions="$(defined '[DA]-[0-9]+' 'superseded by [da]-[0-9]+' '' "${transcript[@]}")"
+all_decisions="$(defined '[DA]-[0-9]+' '' '' "${transcript[@]}")"
+
+report "Product calls the user has not confirmed:" \
+  "$(defined 'A-[0-9]+' 'superseded by [da]-[0-9]+' '[product]' "${transcript[@]}")"
+
+if [ "${#spec[@]}" -eq 0 ]; then
+  echo "No spec yet: skipped the spec and plan checks."
+  [ "$fail" -eq 0 ] && echo "Coverage OK: $(echo "$live_decisions" | grep -c .) decisions."
+  exit "$fail"
+fi
+
+spec_decisions="$(cited '[DA]-[0-9]+' "${spec[@]}")"
 
 report "Decisions not cited in the spec:" \
   "$(comm -23 <(echo "$live_decisions") <(echo "$spec_decisions") | grep . || true)"
 report "Spec cites decisions the transcript does not define:" \
   "$(comm -13 <(echo "$all_decisions") <(echo "$spec_decisions") | grep . || true)"
 
-live_reqs="$(defined "$spec" 'R-[0-9]+' 'replaced by r-[0-9]+')"
-all_reqs="$(defined "$spec" 'R-[0-9]+' '')"
+live_reqs="$(defined 'R-[0-9]+' 'replaced by r-[0-9]+' '' "${spec[@]}")"
+all_reqs="$(defined 'R-[0-9]+' '' '' "${spec[@]}")"
+
+if [ -d "$dir/spec" ]; then
+  if [ ! -f "$dir/spec/index.md" ]; then
+    report "Spec sections:" "spec/index.md is missing"
+  else
+    report "Spec sections missing from the Sections table of spec/index.md:" "$(awk -v specdir="$dir/spec" '
+      BEGIN {
+        n = split("Users and access|Data|Lifecycles|Events|Functions|Interfaces|Quality and constraints", want, "|")
+      }
+      /^[[:space:]]*\|/ {
+        split($0, c, "|")
+        name = c[2]; gsub(/^[ \t]+|[ \t]+$/, "", name)
+        cell = c[3]; gsub(/^[ \t]+|[ \t]+$/, "", cell)
+        for (i = 1; i <= n; i++) if (name == want[i]) { seen[i] = 1; value[i] = cell }
+      }
+      END {
+        for (i = 1; i <= n; i++) {
+          if (!seen[i]) { print want[i] ": no row"; continue }
+          v = value[i]
+          if (tolower(v) ~ /^none/) {
+            sub(/^[Nn]one[^A-Za-z0-9]*/, "", v)
+            if (v == "") print want[i] ": says none without a reason"
+            continue
+          }
+          found = 0
+          while (match(v, /[A-Za-z0-9_.\/-]+\.md/)) {
+            f = substr(v, RSTART, RLENGTH)
+            v = substr(v, RSTART + RLENGTH)
+            found = 1
+            if ((getline line < (specdir "/" f)) < 0) print want[i] ": " f " does not exist"
+            else close(specdir "/" f)
+          }
+          if (!found) print want[i] ": names no file and does not say none"
+        }
+      }
+    ' "$dir/spec/index.md")"
+  fi
+
+  # A cell holding nothing, a dash, "?" or "TBD" is a question nobody
+  # asked. Tables inside code fences are examples and are not read.
+  report "Empty table cells in the spec:" "$(awk -v prefix="$dir/" '
+    FNR == 1 { fence = 0 }
+    /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
+    fence { next }
+    /^[[:space:]]*\|/ {
+      line = $0
+      gsub(/\\\|/, "x", line)
+      sub(/^[ \t]*\|/, "", line)
+      sub(/\|[ \t]*$/, "", line)
+      if (line ~ /^[ \t:|-]+$/) next
+      n = split(line, c, "|")
+      for (i = 1; i <= n; i++) {
+        v = c[i]; gsub(/^[ \t]+|[ \t]+$/, "", v)
+        low = tolower(v)
+        if (v == "" || v == "?" || v == "-" || v == "—" || v == "–" || low == "tbd" || low == "todo") {
+          file = FILENAME
+          if (index(file, prefix) == 1) file = substr(file, length(prefix) + 1)
+          print file ":" FNR
+          break
+        }
+      }
+    }
+  ' "${spec[@]}")"
+fi
 
 if compgen -G "$plans/[0-9]*.md" > /dev/null; then
   plan_reqs="$(cited 'R-[0-9]+' "$plans"/[0-9]*.md)"
@@ -107,16 +220,54 @@ if compgen -G "$plans/[0-9]*.md" > /dev/null; then
       END { flush() }
     ' "$plans"/[0-9]*.md)"
   fi
+
+  # The Reads line is how an implementer knows which spec files to open,
+  # so it exists only where the spec is a folder.
+  if [ -d "$dir/spec" ]; then
+    report "Plans whose Reads line is missing or names a spec file that does not exist:" "$(awk -v dir="$dir" '
+      function flush() {
+        if (file != "" && !seen) print file ": no Reads line"
+        seen = 0
+      }
+      FNR == 1 { flush(); file = FILENAME; sub(/.*\//, "", file) }
+      /^\*\*Reads:\*\*/ {
+        seen = 1
+        v = $0
+        found = 0
+        while (match(v, /spec\/[A-Za-z0-9_.\/-]+\.md/)) {
+          f = substr(v, RSTART, RLENGTH)
+          v = substr(v, RSTART + RLENGTH)
+          found = 1
+          if ((getline line < (dir "/" f)) < 0) print file ": " f " does not exist"
+          else close(dir "/" f)
+        }
+        if (!found) print file ": Reads names no spec file"
+      }
+      END { flush() }
+    ' "$plans"/[0-9]*.md)"
+  fi
 else
-  echo "No plan files yet: skipped the plan check."
+  echo "No plan files yet: skipped the plan checks."
 fi
 
-if [ -f "$ledger" ]; then
-  ledger_reqs="$(cited 'R-[0-9]+' "$ledger")"
+if [ "${#ledger[@]}" -gt 0 ]; then
+  ledger_reqs="$(cited 'R-[0-9]+' "${ledger[@]}")"
   open="$(comm -23 <(echo "$live_reqs") <(echo "$ledger_reqs") | grep . || true)"
   if [ -n "$open" ]; then
     echo "Requirements with no ledger evidence yet (information only):"
     echo "$open" | sed 's/^/  /'
+  fi
+fi
+
+# A file this large costs a session more than it should to open.
+if [ -d "$dir/spec" ] || [ -d "$dir/transcript" ]; then
+  large=""
+  for f in ${transcript[@]+"${transcript[@]}"} ${spec[@]+"${spec[@]}"}; do
+    if [ "$(wc -c < "$f")" -gt 40000 ]; then large="$large${f#"$dir"/}"$'\n'; fi
+  done
+  if [ -n "$large" ]; then
+    echo "Files over 40 KB, worth splitting (information only):"
+    printf '%s' "$large" | sed 's/^/  /'
   fi
 fi
 

@@ -30,7 +30,10 @@ review:
 
 - **Plan reviewers.** Split the plans into batches of about five, in
   order. Each reviewer owns one batch and checks every plan in it against
-  the spec, and against the transcript where the spec cites it.
+  the spec, and against the transcript where the spec cites it. It then
+  reads each plan as the implementer who has only that plan and the files
+  it lists under `Reads`, looking for the place where it would have to
+  guess.
 - **One cross-plan reviewer.** It reads the index and all plans, looking
   only at how they fit together: shared names that differ between plans, a
   plan using something no earlier plan provides, dependencies in the wrong
@@ -50,8 +53,10 @@ in the plans.
 
 - A plan that contradicts the spec: fix the plan.
 - A finding that shows the spec itself is wrong or silent: that is a spec
-  change. Amend the spec as arsenal:spec describes, asking the user when it
-  changes something they decided, then fix the plans.
+  change. Amend the spec as arsenal:spec describes, then fix the plans. Ask
+  the user when it changes something they decided, and when it is product
+  behaviour nobody decided: anything a user would see, or that changes how
+  the business runs. Do not settle those in a plan.
 
 Run the coverage script once more after the fixes.
 
@@ -79,4 +84,5 @@ Give the user:
 | One reviewer for thirty plans | Batches of about five, plus the cross-plan reviewer. |
 | Fixing a plan because a reviewer "suggested" something | Only findings with a concrete failure, verified by you. |
 | Adding tasks or requirements during the fix round | Fixes correct plans against the spec. They do not grow it. |
+| Answering a gap in the spec inside a plan | A product gap is the user's. Ask, amend the spec, then fix the plan. |
 | Skipping the cross-plan reviewer | Mismatched shared names are the commonest break between plans. |

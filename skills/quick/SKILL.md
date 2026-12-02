@@ -27,6 +27,11 @@ Ask the user only what the code and their request leave open and that
 changes what gets built. One question at a time, recommended option first.
 If nothing is open, skip this.
 
+What a user would see, or how their business runs, is theirs to decide even
+in a small change. Where the request leaves that open, ask; do not assume
+it and carry on. For how their work is done today, ask openly, without
+options.
+
 ### 3. Present the plan
 
 Write the plan in the conversation, briefly:
@@ -34,6 +39,10 @@ Write the plan in the conversation, briefly:
 - **Now:** how it behaves today (for a bug: the cause).
 - **After:** how it will behave, with exact values.
 - **Unchanged:** behavior nearby that must stay as it is.
+- **Touches:** every field, status, permission, screen or message the
+  change adds or alters, each written out in full: a field with what it
+  means, who fills it and whether it can be empty; a status with what is
+  allowed in it; a message with its text. `none` when it touches none.
 - **Changes:** which parts of the code change and how.
 - **Tests:** the failing test that will be written for a bug, by name, or
   `none`.
@@ -101,6 +110,7 @@ under "Tag and publish".
 |------|---------|
 | Fixing straight away because the cause "is obvious" | Present the plan first. It is five lines. |
 | Leaving out Unchanged | That list is what stops a small fix from breaking its neighbors. |
+| "Adds a notes field" under After, and nothing more | Under Touches: what the field means, who fills it, whether it can be empty. |
 | Tidying nearby code in the same pull request | Out of scope. Mention it to the user instead. |
 | Skipping the review because the diff is small | Small diffs get a short review, not none. |
 | Adding tests beyond the one the plan named | A fix gets its one failing test. More needs a reason in the pull request. |

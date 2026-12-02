@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Usage: tests/run
 #
-# Arsenal's tests: the file-tools hook and the coverage script's Tests
-# check. Prints each failing case and exits 1 when any fails.
+# Arsenal's tests: the file-tools hook and the coverage script. Prints each
+# failing case and exits 1 when any fails.
 set -u
 
 root="$(cd "${BASH_SOURCE[0]%/*}/.." && pwd)"
@@ -148,7 +148,8 @@ hook_cases
 check allowed antigravity 'cat notes.md' 'run "CommandLine":"sed -i s/a/b/ notes.md"'
 check refused antigravity "sed -i 's/a/b/' notes.md" 'run "CommandLine":"cat notes.md"'
 
-# The coverage script's Tests check, on throwaway release folders.
+# The coverage script on throwaway release folders. First the Tests check,
+# on a release kept as single files.
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
@@ -186,6 +187,99 @@ if [ "$status" -ne 0 ]; then
   failed=$((failed + 1))
   printf 'FAIL R-009: exit %s, output:\n%s\n' "$status" "$out"
 fi
+
+# The coverage script on a release kept as folders.
+
+# A complete release in folders: one topic, every spec section, one plan.
+folders() {
+  mkdir -p "$1/transcript" "$1/spec/functions" "$1/plans" "$1/ledger"
+  printf '%s\n' '# Topic 1: x' '' '## Decisions' \
+    '- **D-01** a decision' \
+    '- **A-01** [confirmed] a product call the user let stand — why' \
+    '- **A-02** a call about how it is built — why' > "$1/transcript/01-x.md"
+  printf '%s\n' '# X 0.1.0 — Spec' '' '## Sections' \
+    '| Section | File |' '|---------|------|' \
+    '| Users and access | users.md |' \
+    '| Data | data.md |' \
+    '| Lifecycles | none — no record has a status |' \
+    '| Events | none — nothing arrives from outside |' \
+    '| Functions | functions/x.md (R-010 to R-019) |' \
+    '| Interfaces | none — no screen changes |' \
+    '| Quality and constraints | none — a script for one person |' > "$1/spec/index.md"
+  printf '%s\n' '- **R-001** These roles exist. (D-01)' '' \
+    '| Role | Who they are |' '|------|--------------|' '| owner | the user |' > "$1/spec/users.md"
+  printf '%s\n' '- **R-002** A thing holds these fields. (A-01)' '' \
+    '| Field | Meaning | Required |' '|-------|---------|----------|' \
+    '| name | what it is called | yes |' \
+    '| separator | \| | yes |' '' \
+    'An example table inside a fence is not read:' '' '```' \
+    '| Field | Meaning |' '|-------|---------|' '| x | |' '```' > "$1/spec/data.md"
+  printf -- '- **R-010** When a thing is saved, the system shall keep it. (A-02)\n' > "$1/spec/functions/x.md"
+  printf '%s\n' '# Plan 01: x' '' '**Covers:** R-001, R-002, R-010' \
+    '**Reads:** spec/users.md, spec/data.md, spec/functions/x.md' '' '## Tasks' '' \
+    '### Task 1: all of it (R-001, R-002, R-010)' 'do it' '' \
+    '**Tests:** none — wiring' > "$1/plans/01-x.md"
+  printf '# X 0.1.0 — Ledger\n' > "$1/ledger/index.md"
+}
+
+# $1 = name, $2 = wanted exit status, $3 = text the output must contain,
+# $4 = release folder
+coverage_case() {
+  local out status
+  out="$(bash "$coverage" "$4" 2>&1)"
+  status=$?
+  ran=$((ran + 1))
+  case "$status:$out" in
+    "$2":*"$3"*) ;;
+    *) failed=$((failed + 1)); printf 'FAIL %s: wanted exit %s with "%s", got exit %s:\n%s\n' "$1" "$2" "$3" "$status" "$out" ;;
+  esac
+}
+
+folders "$tmp/whole"
+coverage_case "a complete release in folders passes" 0 "Coverage OK: 3 decisions, 3 requirements." "$tmp/whole"
+
+# A product call the user has not confirmed fails, and is named.
+folders "$tmp/product"
+printf -- '- **A-03** [product] a guest phone is required — the form needs one\n' >> "$tmp/product/transcript/01-x.md"
+printf -- '- **R-011** The system shall require a guest phone. (A-03)\n' >> "$tmp/product/spec/functions/x.md"
+printf -- '\n### Task 2: phone (R-011)\ndo it\n\n**Tests:** none — wiring\n' >> "$tmp/product/plans/01-x.md"
+coverage_case "an unconfirmed product call fails" 1 "Product calls the user has not confirmed:
+  A-03" "$tmp/product"
+
+# The same check runs on a transcript alone, before any spec exists.
+mkdir -p "$tmp/early/transcript"
+printf -- '- **A-01** [product] a call nobody has seen — why\n' > "$tmp/early/transcript/01-x.md"
+coverage_case "a transcript alone is checked for product calls" 1 "  A-01" "$tmp/early"
+
+# An empty table cell fails, with its file and line.
+folders "$tmp/cell"
+printf '| notes | | no |\n' >> "$tmp/cell/spec/users.md"
+coverage_case "an empty table cell fails" 1 "Empty table cells in the spec:
+  spec/users.md:6" "$tmp/cell"
+
+# A section with no row in the index fails, and so does a file it names
+# that is not there.
+folders "$tmp/section"
+grep -v '^| Events ' "$tmp/whole/spec/index.md" \
+  | sed 's/| Interfaces | none — no screen changes |/| Interfaces | interfaces.md |/' > "$tmp/section/spec/index.md"
+coverage_case "a section missing from the index fails" 1 "  Events: no row" "$tmp/section"
+coverage_case "a section file that does not exist fails" 1 "  Interfaces: interfaces.md does not exist" "$tmp/section"
+
+# A plan with no Reads line fails, and so does one naming a missing file.
+folders "$tmp/reads"
+grep -v '^\*\*Reads:\*\*' "$tmp/whole/plans/01-x.md" > "$tmp/reads/plans/01-x.md"
+coverage_case "a plan with no Reads line fails" 1 "  01-x.md: no Reads line" "$tmp/reads"
+folders "$tmp/reads2"
+sed 's#spec/data.md#spec/gone.md#' "$tmp/whole/plans/01-x.md" > "$tmp/reads2/plans/01-x.md"
+coverage_case "a Reads line naming a missing file fails" 1 "  01-x.md: spec/gone.md does not exist" "$tmp/reads2"
+
+# A release kept as single files that gained a transcript folder still has
+# its decisions read from transcript.md.
+release "$tmp/both"
+mkdir -p "$tmp/both/transcript"
+printf -- '- **A-01** a call made after approval — why\n' > "$tmp/both/transcript/spec-calls.md"
+printf -- '- **R-003** a third (A-01)\n' >> "$tmp/both/spec.md"
+coverage_case "single files and a folder are read together" 0 "Coverage OK: 2 decisions, 3 requirements." "$tmp/both"
 
 if [ "$failed" -eq 0 ]; then
   echo "All $ran cases passed."
